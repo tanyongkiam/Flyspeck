@@ -1,6 +1,6 @@
 (* Explicit computations for hypermap_of_list *)
 
-#load "str.cma";;
+(* Upstream: #load "str.cma";; *)
 
 needs "../formal_lp/hypermap/ssreflect/list_hypermap_iso-compiled.hl";;
 needs "../formal_lp/hypermap/computations/list_conversions2.hl";;
@@ -8,7 +8,7 @@ needs "../formal_lp/hypermap/computations/more_theory-compiled.hl";;
 
 module List_hypermap_computations = struct
 
-open Str;;
+(* Upstream: open Str;; *)
 open List;;
 open Misc_vars;;
 open Misc_functions;;
@@ -134,8 +134,10 @@ let test_string = "149438122187 18 6 0 1 2 3 4 5 4 0 5 6 7 3 6 5 4 3 6 4 8 3 8 4
 (* conversion to list.  e.g. convert_to_list pentstring *)
 
 let convert_to_list  = 
-  let split_sp=  Str.split (regexp " +") in
-  let strip_ = global_replace (regexp "_") "" in
+  (* Upstream: let split_sp=  Str.split (regexp " +") in
+     let strip_ = global_replace (regexp "_") "" in *)
+  let split_sp s = filter (fun w -> w <> "") (String.split_on_char ' ' s) in
+  let strip_ s = String.concat "" (String.split_on_char '_' s) in
   let rec movelist n (x,a) = 
     if n = 0 then (x,a) else 
       match x with

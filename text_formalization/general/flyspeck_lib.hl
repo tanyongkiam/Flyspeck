@@ -12,11 +12,13 @@
 (* Load `eval_command` *)
 (* Example: eval_command ~silent:false "g `x=y`";; *)
 (* Note: eval_command is not used by any formalization files *)
+(* Upstream:
 needs (String.concat "/" ["general"; if version_ge_4_14 then "flyspeck_eval_4.14.hl" else "flyspeck_eval.hl"]);;
+   Candle has no Toploop. *)
 
 module Flyspeck_lib = struct
 
-include Flyspeck_eval;;
+(* Upstream: include Flyspeck_eval;; *)
 
 (* process_to_string in strictbuild.hl *)
 let version() = "ver-0000";;

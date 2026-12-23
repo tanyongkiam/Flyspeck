@@ -239,7 +239,8 @@ let interval_sqrt th precision =
   let x_lo, x_hi = float_of_num (rat_of_term lo), float_of_num (rat_of_term hi) in
   let lo_sqrt, hi_sqrt = Stdlib.sqrt x_lo, Stdlib.sqrt x_hi in
   let m = 10.0 ** float_of_int precision in
-  let hack n = num_of_string (Int64.to_string (Int64.of_float n)) in
+  (* Upstream: num_of_string (Int64.to_string (Int64.of_float n)) *)
+  let hack n = num (int_of_float n) in
   let sqrt_lo_num, sqrt_hi_num = hack (floor (lo_sqrt *. m)), hack (ceil (hi_sqrt *. m)) in
   let m_num = num 10 **/ num precision in
   let x_lo_tm = mk_decimal sqrt_lo_num m_num in
@@ -495,7 +496,7 @@ let tgt_interval = prove(`interval_arith tgt (#1.541, #1.541)`,
 
 
 
-let interval_table = Hashtbl.create 10;;
+let interval_table : (term, thm) Hashtbl.t = Hashtbl.create 10;;
 let add_interval th = Hashtbl.add interval_table ((rand o rator o concl) th) th;;
 
 

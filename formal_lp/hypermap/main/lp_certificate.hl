@@ -1,7 +1,8 @@
 module Lp_certificate = struct
 
 (* inequality id, indices of inequalities, coefficients *)
-type constraint_type = string * int list * int64 list;;
+(* Upstream: type constraint_type = string * int list * int64 list;; *)
+type constraint_type = string * int list * int list;;
 
 type terminal_case = {
   precision : int;
@@ -85,6 +86,7 @@ let case_info lp_case =
 
 let certificate_info cert = case_info cert.root_case;;
 
+(* Upstream:
 let run_command dir com =
   let cur_dir = Sys.getcwd() in
   let _ = Sys.chdir dir in
@@ -141,6 +143,59 @@ let read_lp_certificates fname =
     read_compressed_lp_certificates fname
   else
     read_raw_lp_certificates fname;;
+*)
+
+(* Reads the certificates of a text file. The format, one certificate after
+   the other: "H " and the hypermap string, then its case. A case is
+   "T precision infeasible n1 n2 n3" and the n1 constraints, n2 target
+   variables and n3 variable bounds, one a line, as name|indices|coefficients;
+   or "S split_type n face" and its n cases. The first line is the number of
+   certificates. *)
+let rec read_list n read =
+  if n = 0 then [] else
+    let h = read () in
+      h :: read_list (n - 1) read;;
+
+let read_text_lp_certificates fname =
+  let input = Stdlib.open_in fname in
+  let ints s = if s = "" then [] else map int_of_string (String.split_on_char ' ' s) in
+  let read_constraint () =
+    match String.split_on_char '|' (input_line input) with
+      | [name; indices; coefficients] -> name, ints indices, ints coefficients
+      | _ -> failwith "read_text_lp_certificates: constraint" in
+  let rec read_case () =
+    match String.split_on_char ' ' (input_line input) with
+      | ["T"; precision; infeasible; n1; n2; n3] ->
+          let constraints = read_list (int_of_string n1) read_constraint in
+          let target_variables = read_list (int_of_string n2) read_constraint in
+          let variable_bounds = read_list (int_of_string n3) read_constraint in
+            Lp_terminal {
+              precision = int_of_string precision;
+              infeasible = (infeasible = "1");
+              constraints = constraints;
+              target_variables = target_variables;
+              variable_bounds = variable_bounds;
+            }
+      | "S" :: split_type :: n :: face ->
+          let info = {split_type = split_type; split_face = map int_of_string face} in
+          let cases = read_cases (int_of_string n) in
+            Lp_split (info, cases)
+      | _ -> failwith "read_text_lp_certificates: case"
+  and read_cases n =
+    if n = 0 then [] else
+      let c = read_case () in
+        c :: read_cases (n - 1) in
+  let read_certificate () =
+    let s = input_line input in
+    let _ = if String.sub s 0 2 = "H " then () else failwith "read_text_lp_certificates: hypermap" in
+    let case = read_case () in
+      {hypermap_string = String.sub s 2 (String.length s - 2); root_case = case} in
+  let n = int_of_string (input_line input) in
+  let certificates = read_list n read_certificate in
+  let _ = close_in input in
+    certificates;;
+
+let read_lp_certificates = read_text_lp_certificates;;
 
 	
 (******************)

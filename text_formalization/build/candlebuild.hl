@@ -1,0 +1,640 @@
+(* ========================================================================== *)
+(* FLYSPECK - BOOK FORMALIZATION                                              *)
+(*                                                                            *)
+(* Loads the main statement (Build.build_sequence_main_statement) on Candle.  *)
+(* ========================================================================== *)
+
+(* From the directory of HOL Light, with this project in
+   hol-light-family/Flyspeck:
+
+     #use "hol.ml";;
+     Cakeml.loadPath := ["hol-light-family/Flyspeck/jHOLLight";
+                         "hol-light-family/Flyspeck/text_formalization"; "."];;
+     loadt "build/candlebuild.hl";;
+
+   The heap must be large: start Candle with CML_HEAP_SIZE=40000 (in MB). Tested
+   with a Candle built with DATA_BUFFER_SIZE and CODE_BUFFER_SIZE of 1572864000
+   in its build-instructions.sh. The result is
+   The_main_statement.kepler_conjecture_with_assumptions.
+
+   This file takes the place of strictbuild.hl. On Candle, needs and loadt are
+   directives of the REPL: they take a literal file name, at the top level, so
+   the files are listed here, in the order of build.hl. An error in a file
+   stops the load.
+
+   Left out:
+   - general/serialization.hl: only nonlinear/mk_all_ineq.hl, which is not part
+     of the main statement, uses it. So is strictbuild.hl's
+     build/use_serialization.hl.
+   - nonlinear/parse_ineq.hl: it writes C++, GLPK, OCaml and LaTeX text, and no
+     proof uses it.
+   - general/lib.hl and jHOLLight/caml/ssreflect.hl: HOL Light's lib.ml and
+     Formal_ineqs/lib/ssreflect/ssreflect.hl are used in their place. The
+     latter has no use_arg_then and test_id_thm, which no proof uses.
+   - HOL Light's update_database.ml, which only fills the search database, and
+     strictbuild.hl's timing and reports. *)
+
+let flyspeck_dir = "hol-light-family/Flyspeck/text_formalization";;
+
+let flyspeckpath s = Filename.concat flyspeck_dir s;;
+
+(* Upstream runs the command s. Candle cannot run external commands. *)
+let process_to_string (s:string) : string =
+  failwith "process_to_string: not supported on Candle";;
+
+needs "general/parser_verbose.hl";;
+needs "general/debug.hl";;
+
+(* limit changes in the state of the proof assistant  *)
+
+let CHEAT_TAC = FAIL_TAC "cheaters never prosper";;
+let new_axiom _ = failwith "new_axiom has been disabled.";;
+let mk_thm _ = failwith "mk_thm has been disabled.  Use mk_fthm";;
+
+needs "Library/rstc.ml";;
+needs "Rqe/num_calc_simp.ml";;
+needs "general/hol-library.hl";;
+
+needs "general/print_types.hl";;
+
+needs "general/hol_pervasives.hl";;
+needs "general/prove_by_refinement.hl";;
+
+needs "build/build.hl";;
+
+let (prove,
+     prove_by_refinement,
+     REAL_RING,
+     MESON,
+     SET_RULE,
+     REAL_ARITH,
+     ARITH_RULE) =
+     (Hol_pervasives.prove,
+     Prove_by_refinement.prove_by_refinement,
+     Hol_pervasives.REAL_RING,
+     Hol_pervasives.MESON,
+     Hol_pervasives.SET_RULE,
+     Hol_pervasives.REAL_ARITH,
+     Hol_pervasives.ARITH_RULE);;
+
+needs "Multivariate/flyspeck.ml";; (* load before state manager *)
+
+(* As in strictbuild.hl: the ssreflect rewriting machinery needs the
+   quantified form. *)
+
+let tendsto_real =
+  if frees (concl tendsto_real) = [] then tendsto_real
+  else GEN_ALL tendsto_real;;
+
+needs "general/state_manager.hl";;
+
+(* The files loaded so far. flyspeck_needs s checks that s is one of them;
+   strictbuild.hl's loads it if it is not. *)
+
+let flyspeck_files = ref ["general/prove_by_refinement.hl"];;
+
+let flyspeck_needs s =
+  if mem s (!flyspeck_files) then ()
+  else failwith ("flyspeck_needs: load this file first: " ^ s);;
+
+let rflyspeck_needs = flyspeck_needs;;
+
+(* After each file: what strictbuild.hl's flyspeck_needs does once the file is
+   loaded. *)
+
+let flyspeck_loaded s =
+  flyspeck_files := s :: !flyspeck_files;
+  try State_manager.neutralize_state () with Failure msg ->
+    print_string ("File \"" ^ s ^ "\" has corrupted neutral state.\n" ^
+                  msg ^ "\n");;
+
+let dest_goal gl = gl;;
+let goal_asms = fst;;
+let goal_concl = snd;;
+let mk_goal(asl,w) = (asl,w);;
+
+type_invention_warning := false;;
+
+let new_definition = Debug.verbose_1 new_definition;;
+let ABBREV_TAC = Debug.verbose_1 ABBREV_TAC;;
+let EXISTS_TAC = Debug.verbose_1 EXISTS_TAC;;
+
+needs "general/hol_pervasives.hl";;
+flyspeck_loaded "general/hol_pervasives.hl";;
+needs "general/flyspeck_lib.hl";;
+flyspeck_loaded "general/flyspeck_lib.hl";;
+needs "general/print_types.hl";;
+flyspeck_loaded "general/print_types.hl";;
+needs "general/sphere.hl";;
+flyspeck_loaded "general/sphere.hl";;
+needs "general/hales_tactic.hl";;
+flyspeck_loaded "general/hales_tactic.hl";;
+needs "general/truong_tactic.hl";;
+flyspeck_loaded "general/truong_tactic.hl";;
+needs "leg/basics.hl";;
+flyspeck_loaded "leg/basics.hl";;
+needs "leg/geomdetail.hl";;
+flyspeck_loaded "leg/geomdetail.hl";;
+needs "leg/AFF_SGN_TAC.hl";;
+flyspeck_loaded "leg/AFF_SGN_TAC.hl";;
+needs "leg/affprops.hl";;
+flyspeck_loaded "leg/affprops.hl";;
+needs "leg/cayleyR_def.hl";;
+flyspeck_loaded "leg/cayleyR_def.hl";;
+needs "leg/muR_def.hl";;
+flyspeck_loaded "leg/muR_def.hl";;
+needs "leg/enclosed_def.hl";;
+flyspeck_loaded "leg/enclosed_def.hl";;
+needs "leg/collect_geom.hl";;
+flyspeck_loaded "leg/collect_geom.hl";;
+needs "leg/collect_geom2.hl";;
+flyspeck_loaded "leg/collect_geom2.hl";;
+needs "jordan/refinement.hl";;
+flyspeck_loaded "jordan/refinement.hl";;
+needs "jordan/lib_ext.hl";;
+flyspeck_loaded "jordan/lib_ext.hl";;
+needs "jordan/hash_term.hl";;
+flyspeck_loaded "jordan/hash_term.hl";;
+needs "jordan/parse_ext_override_interface.hl";;
+flyspeck_loaded "jordan/parse_ext_override_interface.hl";;
+needs "jordan/goal_printer.hl";;
+flyspeck_loaded "jordan/goal_printer.hl";;
+needs "jordan/real_ext.hl";;
+flyspeck_loaded "jordan/real_ext.hl";;
+needs "jordan/tactics_jordan.hl";;
+flyspeck_loaded "jordan/tactics_jordan.hl";;
+needs "jordan/num_ext_nabs.hl";;
+flyspeck_loaded "jordan/num_ext_nabs.hl";;
+needs "jordan/taylor_atn.hl";;
+flyspeck_loaded "jordan/taylor_atn.hl";;
+needs "jordan/float.hl";;
+flyspeck_loaded "jordan/float.hl";;
+needs "jordan/flyspeck_constants.hl";;
+flyspeck_loaded "jordan/flyspeck_constants.hl";;
+needs "jordan/misc_defs_and_lemmas.hl";;
+flyspeck_loaded "jordan/misc_defs_and_lemmas.hl";;
+needs "general/tactics.hl";;
+flyspeck_loaded "general/tactics.hl";;
+needs "general/vukhacky_tactics.hl";;
+flyspeck_loaded "general/vukhacky_tactics.hl";;
+needs "trigonometry/trig1.hl";;
+flyspeck_loaded "trigonometry/trig1.hl";;
+needs "trigonometry/trig2.hl";;
+flyspeck_loaded "trigonometry/trig2.hl";;
+needs "trigonometry/delta_x.hl";;
+flyspeck_loaded "trigonometry/delta_x.hl";;
+needs "trigonometry/euler_complement.hl";;
+flyspeck_loaded "trigonometry/euler_complement.hl";;
+needs "trigonometry/euler_multivariate.hl";;
+flyspeck_loaded "trigonometry/euler_multivariate.hl";;
+needs "trigonometry/euler_main_theorem.hl";;
+flyspeck_loaded "trigonometry/euler_main_theorem.hl";;
+needs "trigonometry/trig3.hl";;
+flyspeck_loaded "trigonometry/trig3.hl";;
+needs "trigonometry/HVIHVEC.hl";;
+flyspeck_loaded "trigonometry/HVIHVEC.hl";;
+needs "nonlinear/calc_derivative.hl";;
+flyspeck_loaded "nonlinear/calc_derivative.hl";;
+needs "nonlinear/ineqdata3q1h.hl";;
+flyspeck_loaded "nonlinear/ineqdata3q1h.hl";;
+needs "nonlinear/types.hl";;
+flyspeck_loaded "nonlinear/types.hl";;
+needs "nonlinear/nonlin_def.hl";;
+flyspeck_loaded "nonlinear/nonlin_def.hl";;
+needs "nonlinear/ineq.hl";;
+flyspeck_loaded "nonlinear/ineq.hl";;
+needs "nonlinear/main_estimate_ineq.hl";;
+flyspeck_loaded "nonlinear/main_estimate_ineq.hl";;
+needs "nonlinear/nonlinear_lemma.hl";;
+flyspeck_loaded "nonlinear/nonlinear_lemma.hl";;
+needs "nonlinear/functional_equation.hl";;
+flyspeck_loaded "nonlinear/functional_equation.hl";;
+needs "nonlinear/optimize.hl";;
+flyspeck_loaded "nonlinear/optimize.hl";;
+needs "nonlinear/function_list.hl";;
+flyspeck_loaded "nonlinear/function_list.hl";;
+needs "nonlinear/merge_ineq.hl";;
+flyspeck_loaded "nonlinear/merge_ineq.hl";;
+needs "volume/vol1.hl";;
+flyspeck_loaded "volume/vol1.hl";;
+needs "hypermap/hypermap.hl";;
+flyspeck_loaded "hypermap/hypermap.hl";;
+needs "fan/fan_defs.hl";;
+flyspeck_loaded "fan/fan_defs.hl";;
+needs "fan/fan.hl";;
+flyspeck_loaded "fan/fan.hl";;
+needs "fan/GMLWKPK.hl";;
+flyspeck_loaded "fan/GMLWKPK.hl";;
+needs "fan/topology.hl";;
+flyspeck_loaded "fan/topology.hl";;
+needs "fan/fan_misc.hl";;
+flyspeck_loaded "fan/fan_misc.hl";;
+needs "fan/planarity.hl";;
+flyspeck_loaded "fan/planarity.hl";;
+needs "fan/hypermap_and_fan.hl";;
+flyspeck_loaded "fan/hypermap_and_fan.hl";;
+needs "fan/Conforming.hl";;
+flyspeck_loaded "fan/Conforming.hl";;
+needs "fan/polyhedron.hl";;
+flyspeck_loaded "fan/polyhedron.hl";;
+needs "packing/pack1.hl";;
+flyspeck_loaded "packing/pack1.hl";;
+needs "packing/pack2.hl";;
+flyspeck_loaded "packing/pack2.hl";;
+needs "packing/pack_defs.hl";;
+flyspeck_loaded "packing/pack_defs.hl";;
+needs "packing/pack_concl.hl";;
+flyspeck_loaded "packing/pack_concl.hl";;
+needs "packing/pack3.hl";;
+flyspeck_loaded "packing/pack3.hl";;
+needs "packing/Rogers.hl";;
+flyspeck_loaded "packing/Rogers.hl";;
+needs "packing/TARJJUW.hl";;
+flyspeck_loaded "packing/TARJJUW.hl";;
+needs "packing/marchal1.hl";;
+flyspeck_loaded "packing/marchal1.hl";;
+needs "packing/UPFZBZM_support_lemmas.hl";;
+flyspeck_loaded "packing/UPFZBZM_support_lemmas.hl";;
+needs "packing/EMNWUUS.hl";;
+flyspeck_loaded "packing/EMNWUUS.hl";;
+needs "packing/marchal2.hl";;
+flyspeck_loaded "packing/marchal2.hl";;
+needs "packing/SLTSTLO.hl";;
+flyspeck_loaded "packing/SLTSTLO.hl";;
+needs "packing/LEPJBDJ.hl";;
+flyspeck_loaded "packing/LEPJBDJ.hl";;
+needs "packing/URRPHBZ1.hl";;
+flyspeck_loaded "packing/URRPHBZ1.hl";;
+needs "packing/URRPHBZ2.hl";;
+flyspeck_loaded "packing/URRPHBZ2.hl";;
+needs "packing/HDTFNFZ.hl";;
+flyspeck_loaded "packing/HDTFNFZ.hl";;
+needs "packing/URRPHBZ3.hl";;
+flyspeck_loaded "packing/URRPHBZ3.hl";;
+needs "packing/RVFXZBU.hl";;
+flyspeck_loaded "packing/RVFXZBU.hl";;
+needs "local/WRGCVDR.hl";;
+flyspeck_loaded "local/WRGCVDR.hl";;
+needs "local/LVDUCXU.hl";;
+flyspeck_loaded "local/LVDUCXU.hl";;
+needs "local/LDURDPN.hl";;
+flyspeck_loaded "local/LDURDPN.hl";;
+needs "local/local_lemmas.hl";;
+flyspeck_loaded "local/local_lemmas.hl";;
+needs "tame/Inequalities.hl";;
+flyspeck_loaded "tame/Inequalities.hl";;
+needs "packing/YNHYJIT.hl";;
+flyspeck_loaded "packing/YNHYJIT.hl";;
+needs "packing/NJIUTIU.hl";;
+flyspeck_loaded "packing/NJIUTIU.hl";;
+needs "packing/TEZFFSK.hl";;
+flyspeck_loaded "packing/TEZFFSK.hl";;
+needs "packing/QZKSYKG.hl";;
+flyspeck_loaded "packing/QZKSYKG.hl";;
+needs "packing/DDZUPHJ.hl";;
+flyspeck_loaded "packing/DDZUPHJ.hl";;
+needs "packing/AJRIPQN.hl";;
+flyspeck_loaded "packing/AJRIPQN.hl";;
+needs "packing/QZYZMJC.hl";;
+flyspeck_loaded "packing/QZYZMJC.hl";;
+needs "packing/marchal3.hl";;
+flyspeck_loaded "packing/marchal3.hl";;
+needs "packing/GRUTOTI.hl";;
+flyspeck_loaded "packing/GRUTOTI.hl";;
+needs "packing/KIZHLTL.hl";;
+flyspeck_loaded "packing/KIZHLTL.hl";;
+needs "packing/bump.hl";;
+flyspeck_loaded "packing/bump.hl";;
+needs "packing/sum_gamma.hl";;
+flyspeck_loaded "packing/sum_gamma.hl";;
+needs "packing/UPFZBZM.hl";;
+flyspeck_loaded "packing/UPFZBZM.hl";;
+needs "packing/RDWKARC.hl";;
+flyspeck_loaded "packing/RDWKARC.hl";;
+needs "local/local_lemmas1.hl";;
+flyspeck_loaded "local/local_lemmas1.hl";;
+needs "local/NKEZBFC.hl";;
+flyspeck_loaded "local/NKEZBFC.hl";;
+needs "tame/arc_properties.hl";;
+flyspeck_loaded "tame/arc_properties.hl";;
+needs "fan/CFYXFTY.hl";;
+flyspeck_loaded "fan/CFYXFTY.hl";;
+needs "packing/YSSKQOY.hl";;
+flyspeck_loaded "packing/YSSKQOY.hl";;
+needs "packing/counting_spheres.hl";;
+flyspeck_loaded "packing/counting_spheres.hl";;
+needs "packing/REUHADY.hl";;
+flyspeck_loaded "packing/REUHADY.hl";;
+needs "packing/TSKAJXY1.hl";;
+flyspeck_loaded "packing/TSKAJXY1.hl";;
+needs "packing/TSKAJXY2.hl";;
+flyspeck_loaded "packing/TSKAJXY2.hl";;
+needs "packing/OXLZLEZ1.hl";;
+flyspeck_loaded "packing/OXLZLEZ1.hl";;
+needs "packing/OXLZLEZ2.hl";;
+flyspeck_loaded "packing/OXLZLEZ2.hl";;
+needs "packing/leaf_cell.hl";;
+flyspeck_loaded "packing/leaf_cell.hl";;
+needs "packing/TSKAJXY3.hl";;
+flyspeck_loaded "packing/TSKAJXY3.hl";;
+needs "packing/OXLZLEZ3.hl";;
+flyspeck_loaded "packing/OXLZLEZ3.hl";;
+needs "local/dih2k.hl";;
+flyspeck_loaded "local/dih2k.hl";;
+needs "local/WJSCPRO.hl";;
+flyspeck_loaded "local/WJSCPRO.hl";;
+needs "local/TECOXBM.hl";;
+flyspeck_loaded "local/TECOXBM.hl";;
+needs "local/VPWSHTO.hl";;
+flyspeck_loaded "local/VPWSHTO.hl";;
+needs "local/LFJCIXP.hl";;
+flyspeck_loaded "local/LFJCIXP.hl";;
+needs "local/localization.hl";;
+flyspeck_loaded "local/localization.hl";;
+needs "local/polar_fan.hl";;
+flyspeck_loaded "local/polar_fan.hl";;
+needs "local/HDPLYGY.hl";;
+flyspeck_loaded "local/HDPLYGY.hl";;
+needs "local/GBYCPXS.hl";;
+flyspeck_loaded "local/GBYCPXS.hl";;
+needs "local/MTUWLUN.hl";;
+flyspeck_loaded "local/MTUWLUN.hl";;
+needs "local/PCRTTID.hl";;
+flyspeck_loaded "local/PCRTTID.hl";;
+needs "local/XIVPHKS.hl";;
+flyspeck_loaded "local/XIVPHKS.hl";;
+needs "tame/tame_defs.hl";;
+flyspeck_loaded "tame/tame_defs.hl";;
+needs "tame/tame_concl.hl";;
+flyspeck_loaded "tame/tame_concl.hl";;
+needs "Formal_ineqs/lib/ssreflect/ssreflect.hl";;
+open Ssreflect;;
+flyspeck_loaded "../jHOLLight/caml/ssreflect.hl";;
+needs "caml/sections.hl";;
+flyspeck_loaded "../jHOLLight/caml/sections.hl";;
+needs "Examples/ssrfun-compiled.hl";;
+flyspeck_loaded "../jHOLLight/Examples/ssrfun-compiled.hl";;
+needs "Examples/ssrbool-compiled.hl";;
+flyspeck_loaded "../jHOLLight/Examples/ssrbool-compiled.hl";;
+needs "Examples/ssrnat-compiled.hl";;
+flyspeck_loaded "../jHOLLight/Examples/ssrnat-compiled.hl";;
+needs "fan/hypermap_iso-compiled.hl";;
+flyspeck_loaded "fan/hypermap_iso-compiled.hl";;
+needs "tame/CKQOWSA_3.hl";;
+flyspeck_loaded "tame/CKQOWSA_3.hl";;
+needs "tame/CKQOWSA_4.hl";;
+flyspeck_loaded "tame/CKQOWSA_4.hl";;
+needs "tame/CKQOWSA.hl";;
+flyspeck_loaded "tame/CKQOWSA.hl";;
+needs "tame/tame_general.hl";;
+flyspeck_loaded "tame/tame_general.hl";;
+needs "tame/JGTDEBU.hl";;
+flyspeck_loaded "tame/JGTDEBU.hl";;
+needs "tame/tame_opposite.hl";;
+flyspeck_loaded "tame/tame_opposite.hl";;
+needs "tame/FATUGPD.hl";;
+flyspeck_loaded "tame/FATUGPD.hl";;
+needs "tame/CRTTXAT.hl";;
+flyspeck_loaded "tame/CRTTXAT.hl";;
+needs "tame/HRXEFDM.hl";;
+flyspeck_loaded "tame/HRXEFDM.hl";;
+needs "Examples/seq-compiled.hl";;
+flyspeck_loaded "../jHOLLight/Examples/seq-compiled.hl";;
+needs "tame/ssreflect/seq2-compiled.hl";;
+flyspeck_loaded "tame/ssreflect/seq2-compiled.hl";;
+needs "tame/ssreflect/sort-compiled.hl";;
+flyspeck_loaded "tame/ssreflect/sort-compiled.hl";;
+needs "tame/ssreflect/FNJLBXS-compiled.hl";;
+flyspeck_loaded "tame/ssreflect/FNJLBXS-compiled.hl";;
+needs "../formal_lp/hypermap/ssreflect/add_triangle-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ssreflect/add_triangle-compiled.hl";;
+needs "tame/ssreflect/tame_lemmas-compiled.hl";;
+flyspeck_loaded "tame/ssreflect/tame_lemmas-compiled.hl";;
+needs "tame/CDTETAT.hl";;
+flyspeck_loaded "tame/CDTETAT.hl";;
+needs "local/appendix.hl";;
+flyspeck_loaded "local/appendix.hl";;
+needs "local/terminal.hl";;
+flyspeck_loaded "local/terminal.hl";;
+needs "local/pent_hex.hl";;
+flyspeck_loaded "local/pent_hex.hl";;
+needs "local/lp_details.hl";;
+flyspeck_loaded "local/lp_details.hl";;
+needs "local/ZITHLQN.hl";;
+flyspeck_loaded "local/ZITHLQN.hl";;
+needs "local/XWITCCN.hl";;
+flyspeck_loaded "local/XWITCCN.hl";;
+needs "local/AYQJTMD.hl";;
+flyspeck_loaded "local/AYQJTMD.hl";;
+needs "local/JKQEWGV.hl";;
+flyspeck_loaded "local/JKQEWGV.hl";;
+needs "local/UXCKFPE.hl";;
+flyspeck_loaded "local/UXCKFPE.hl";;
+needs "local/SGTRNAF.hl";;
+flyspeck_loaded "local/SGTRNAF.hl";;
+needs "local/QKNVMLB.hl";;
+flyspeck_loaded "local/QKNVMLB.hl";;
+needs "local/YXIONXL.hl";;
+flyspeck_loaded "local/YXIONXL.hl";;
+needs "local/HXHYTIJ.hl";;
+flyspeck_loaded "local/HXHYTIJ.hl";;
+needs "local/UAGHHBM.hl";;
+flyspeck_loaded "local/UAGHHBM.hl";;
+needs "local/LKGRQUI.hl";;
+flyspeck_loaded "local/LKGRQUI.hl";;
+needs "local/deformation.hl";;
+flyspeck_loaded "local/deformation.hl";;
+needs "local/ODXLSTC.hl";;
+flyspeck_loaded "local/ODXLSTC.hl";;
+needs "local/lunar_deform.hl";;
+flyspeck_loaded "local/lunar_deform.hl";;
+needs "local/OCBICBY.hl";;
+flyspeck_loaded "local/OCBICBY.hl";;
+needs "local/YXIONXL2.hl";;
+flyspeck_loaded "local/YXIONXL2.hl";;
+needs "local/EYYPQDW.hl";;
+flyspeck_loaded "local/EYYPQDW.hl";;
+needs "local/IMJXPHR.hl";;
+flyspeck_loaded "local/IMJXPHR.hl";;
+needs "local/ZLZTHIC.hl";;
+flyspeck_loaded "local/ZLZTHIC.hl";;
+needs "local/PQCSXWG.hl";;
+flyspeck_loaded "local/PQCSXWG.hl";;
+needs "local/NUXCOEA.hl";;
+flyspeck_loaded "local/NUXCOEA.hl";;
+needs "local/FEKTYIY.hl";;
+flyspeck_loaded "local/FEKTYIY.hl";;
+needs "local/AURSIPD.hl";;
+flyspeck_loaded "local/AURSIPD.hl";;
+needs "local/PPBTYDQ.hl";;
+flyspeck_loaded "local/PPBTYDQ.hl";;
+needs "local/AXJRPNC.hl";;
+flyspeck_loaded "local/AXJRPNC.hl";;
+needs "local/CUXVZOZ.hl";;
+flyspeck_loaded "local/CUXVZOZ.hl";;
+needs "local/RRCWNSJ.hl";;
+flyspeck_loaded "local/RRCWNSJ.hl";;
+needs "local/JCYFMRP.hl";;
+flyspeck_loaded "local/JCYFMRP.hl";;
+needs "local/TFITSKC.hl";;
+flyspeck_loaded "local/TFITSKC.hl";;
+needs "local/CQAOQLR.hl";;
+flyspeck_loaded "local/CQAOQLR.hl";;
+needs "local/JLXFDMJ.hl";;
+flyspeck_loaded "local/JLXFDMJ.hl";;
+needs "local/YRTAFYH.hl";;
+flyspeck_loaded "local/YRTAFYH.hl";;
+needs "local/WKEIDFT.hl";;
+flyspeck_loaded "local/WKEIDFT.hl";;
+needs "local/hexagons.hl";;
+flyspeck_loaded "local/hexagons.hl";;
+needs "local/IUNBUIG.hl";;
+flyspeck_loaded "local/IUNBUIG.hl";;
+needs "local/OTMTOTJ.hl";;
+flyspeck_loaded "local/OTMTOTJ.hl";;
+needs "local/HIJQAHA.hl";;
+flyspeck_loaded "local/HIJQAHA.hl";;
+needs "local/CNICGSF.hl";;
+flyspeck_loaded "local/CNICGSF.hl";;
+needs "local/BKOSSGE.hl";;
+flyspeck_loaded "local/BKOSSGE.hl";;
+needs "local/JOTSWIX.hl";;
+flyspeck_loaded "local/JOTSWIX.hl";;
+needs "local/ARDBZYE.hl";;
+flyspeck_loaded "local/ARDBZYE.hl";;
+needs "local/AUEAHEH.hl";;
+flyspeck_loaded "local/AUEAHEH.hl";;
+needs "local/VASYYAU.hl";;
+flyspeck_loaded "local/VASYYAU.hl";;
+needs "local/MIQMCSN.hl";;
+flyspeck_loaded "local/MIQMCSN.hl";;
+needs "local/JEJTVGB.hl";;
+flyspeck_loaded "local/JEJTVGB.hl";;
+needs "../formal_lp/hypermap/ssreflect/list_hypermap-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ssreflect/list_hypermap-compiled.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_gen_theory-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_gen_theory-compiled.hl";;
+needs "../formal_lp/hypermap/ssreflect/list_hypermap_iso-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ssreflect/list_hypermap_iso-compiled.hl";;
+needs "../formal_lp/hypermap/computations/more_theory-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/computations/more_theory-compiled.hl";;
+needs "local/RNSYJXM-compiled.hl";;
+flyspeck_loaded "local/RNSYJXM-compiled.hl";;
+needs "tame/tame_defs2.hl";;
+flyspeck_loaded "tame/tame_defs2.hl";;
+needs "tame/tame_list.hl";;
+flyspeck_loaded "tame/tame_list.hl";;
+needs "tame/import_tame_classification.hl";;
+flyspeck_loaded "tame/import_tame_classification.hl";;
+needs "tame/more_tame_concl.hl";;
+flyspeck_loaded "tame/more_tame_concl.hl";;
+needs "tame/OXAXUCS.hl";;
+flyspeck_loaded "tame/OXAXUCS.hl";;
+needs "tame/ASFUTBF.hl";;
+flyspeck_loaded "tame/ASFUTBF.hl";;
+needs "tame/ELLLNYZ.hl";;
+flyspeck_loaded "tame/ELLLNYZ.hl";;
+needs "tame/WMLNYMD.hl";;
+flyspeck_loaded "tame/WMLNYMD.hl";;
+needs "tame/DPZGBYF.hl";;
+flyspeck_loaded "tame/DPZGBYF.hl";;
+needs "tame/AUQTZYZ.hl";;
+flyspeck_loaded "tame/AUQTZYZ.hl";;
+needs "tame/AUQTZYZ_list.hl";;
+flyspeck_loaded "tame/AUQTZYZ_list.hl";;
+needs "tame/RXOKSKC.hl";;
+flyspeck_loaded "tame/RXOKSKC.hl";;
+needs "tame/DANGEYJ.hl";;
+flyspeck_loaded "tame/DANGEYJ.hl";;
+needs "tame/JCAJYDU.hl";;
+flyspeck_loaded "tame/JCAJYDU.hl";;
+needs "tame/PWSSRAT.hl";;
+flyspeck_loaded "tame/PWSSRAT.hl";;
+needs "tame/OHCGKFU.hl";;
+flyspeck_loaded "tame/OHCGKFU.hl";;
+needs "tame/PPLHULJ.hl";;
+flyspeck_loaded "tame/PPLHULJ.hl";;
+needs "tame/NCVIBWU.hl";;
+flyspeck_loaded "tame/NCVIBWU.hl";;
+needs "tame/QCDVKEA.hl";;
+flyspeck_loaded "tame/QCDVKEA.hl";;
+needs "tame/PBFLHET.hl";;
+flyspeck_loaded "tame/PBFLHET.hl";;
+needs "tame/PNXVWFS.hl";;
+flyspeck_loaded "tame/PNXVWFS.hl";;
+needs "tame/DIOWAAS.hl";;
+flyspeck_loaded "tame/DIOWAAS.hl";;
+needs "tame/RYIUUVK.hl";;
+flyspeck_loaded "tame/RYIUUVK.hl";;
+needs "tame/KBWPBHQ.hl";;
+flyspeck_loaded "tame/KBWPBHQ.hl";;
+needs "tame/MEEIXJO.hl";;
+flyspeck_loaded "tame/MEEIXJO.hl";;
+needs "tame/OBDATYB.hl";;
+flyspeck_loaded "tame/OBDATYB.hl";;
+needs "tame/LEBHIRJ.hl";;
+flyspeck_loaded "tame/LEBHIRJ.hl";;
+needs "tame/HOJODCM.hl";;
+flyspeck_loaded "tame/HOJODCM.hl";;
+needs "tame/AQ1.hl";;
+flyspeck_loaded "tame/AQ1.hl";;
+needs "tame/AQ23.hl";;
+flyspeck_loaded "tame/AQ23.hl";;
+needs "tame/AQ4.hl";;
+flyspeck_loaded "tame/AQ4.hl";;
+needs "tame/AQ56.hl";;
+flyspeck_loaded "tame/AQ56.hl";;
+needs "tame/AQ7.hl";;
+flyspeck_loaded "tame/AQ7.hl";;
+needs "tame/AQ8.hl";;
+flyspeck_loaded "tame/AQ8.hl";;
+needs "tame/AQ9.hl";;
+flyspeck_loaded "tame/AQ9.hl";;
+needs "tame/AQ10.hl";;
+flyspeck_loaded "tame/AQ10.hl";;
+needs "tame/AQ11.hl";;
+flyspeck_loaded "tame/AQ11.hl";;
+needs "tame/AQ12.hl";;
+flyspeck_loaded "tame/AQ12.hl";;
+needs "tame/AQ13.hl";;
+flyspeck_loaded "tame/AQ13.hl";;
+needs "tame/reduction1.hl";;
+flyspeck_loaded "tame/reduction1.hl";;
+needs "tame/reduction2.hl";;
+flyspeck_loaded "tame/reduction2.hl";;
+needs "tame/more_lemma1.hl";;
+flyspeck_loaded "tame/more_lemma1.hl";;
+needs "tame/reduction3.hl";;
+flyspeck_loaded "tame/reduction3.hl";;
+needs "tame/more_lemma2.hl";;
+flyspeck_loaded "tame/more_lemma2.hl";;
+needs "tame/reduction4.hl";;
+flyspeck_loaded "tame/reduction4.hl";;
+needs "tame/betwn_corek_z_x.hl";;
+flyspeck_loaded "tame/betwn_corek_z_x.hl";;
+needs "tame/betwn_core0_z_y.hl";;
+flyspeck_loaded "tame/betwn_core0_z_y.hl";;
+needs "tame/reduction5.hl";;
+flyspeck_loaded "tame/reduction5.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_ineqs_defs.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_ineqs_defs.hl";;
+needs "../formal_lp/ineqs/constants_approx.hl";;
+flyspeck_loaded "../formal_lp/ineqs/constants_approx.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_ineqs_proofs-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_ineqs_proofs-compiled.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_main_estimate-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_main_estimate-compiled.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_ineqs_quads-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_ineqs_quads-compiled.hl";;
+needs "tame/ssreflect/KCBLRQC-compiled.hl";;
+flyspeck_loaded "tame/ssreflect/KCBLRQC-compiled.hl";;
+needs "tame/ssreflect/MQMSMAB-compiled.hl";;
+flyspeck_loaded "tame/ssreflect/MQMSMAB-compiled.hl";;
+needs "packing/flyspeck_devol.hl";;
+flyspeck_loaded "packing/flyspeck_devol.hl";;
+needs "general/kepler_spec.hl";;
+flyspeck_loaded "general/kepler_spec.hl";;
+needs "general/the_main_statement.hl";;
+flyspeck_loaded "general/the_main_statement.hl";;
+needs "general/audit_formal_proof.hl";;
+flyspeck_loaded "general/audit_formal_proof.hl";;

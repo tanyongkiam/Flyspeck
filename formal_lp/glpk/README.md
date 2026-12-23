@@ -10,9 +10,12 @@ under mono.  The certificates it writes are kept in `binary/`, so verifying the
 linear programs needs neither tool.
 
 `binary/` is some four hundred megabytes.  One certificate there is over the
-hundred megabytes GitHub takes, so it is kept as a `.tar.gz`, which
-`read_lp_certificates` unpacks itself; only one of the two forms may be
-present, since `Verify_all` reads every `easy` and `hard` file it finds.
+hundred megabytes GitHub takes, so it is kept as a `.tar.gz`.
+
+Candle cannot read OCaml's binary format, so `read_lp_certificates` reads
+certificates as text.  `ocaml certificates_to_text.ml`, run here, writes all of
+`binary/`, the `.tar.gz` included, as text files in `text/`.  `Verify_all` has
+the list of their names.
 
 ## The two models
 

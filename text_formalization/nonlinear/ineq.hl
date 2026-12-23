@@ -30,7 +30,7 @@ open Sphere;;
    software_guide.tex (svn 1760)
 *)
 
-let ineqdoc = ref [];;
+let ineqdoc : (texmarker * string * string) list ref = ref [];;
 
 let addtex (a,b,c) = (ineqdoc := (a,b,c)::!ineqdoc);;
 
@@ -1830,7 +1830,7 @@ add{
 
 addtex(Section,"Linear Programs","");;
 
-let dart_classes = ref [];;
+let dart_classes : thm list ref = ref [];;
 
 let define_dart t = 
   let th = new_definition t in
@@ -2692,7 +2692,8 @@ add
 };;
 
 
-addtex(Section,"Linear Programs"," -- dart\_ std3");;
+(* Upstream: a single backslash, which is not a string escape. *)
+addtex(Section,"Linear Programs"," -- dart\\_ std3");;
 
 let dart_std3 = define_dart `dart_std3 y1 y2 y3 y4 y5 y6 =  [ 
       (#2.0,y1,#2.52);

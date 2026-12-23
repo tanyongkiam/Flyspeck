@@ -70,8 +70,9 @@ let cons_const = `CONS:(real#real)->(real#real)list->(real#real)list` and
 
 (* HACK: for some reason Big_int.big_int_of_int64 is not defined *)
 let num_of_int64 n =
-  let big = Big_int.big_int_of_string (Int64.to_string n) in
-    Num.num_of_big_int big;;
+  (* Upstream: let big = Big_int.big_int_of_string (Int64.to_string n) in
+     Num.num_of_big_int big *)
+  num n;;
 
 (* Term constructors *)
 let cons h t = mk_comb (mk_comb (cons_const, h), t);;

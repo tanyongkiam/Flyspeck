@@ -1421,7 +1421,8 @@ FAN(x,V,E) /\ conforming_fan (x,V,E)
 ==>  sol x (UNIONS (topological_component_yfan (x,V,E)))=sum (topological_component_yfan (x,V,E)) (\f. sol x f)`,
 
 REPEAT STRIP_TAC
-THEN POP_ASSUM(fun th-> MP_TAC th THEN REWRITE_TAC[conforming_fan]; THEN ASSUME_TAC th THEN STRIP_TAC)
+(* Upstream: a semicolon after REWRITE_TAC[conforming_fan], which camlp5 ignores. *)
+THEN POP_ASSUM(fun th-> MP_TAC th THEN REWRITE_TAC[conforming_fan] THEN ASSUME_TAC th THEN STRIP_TAC)
 THEN MATCH_MP_TAC SOL_UNIONS
 THEN MRESAL_TAC FINITE_TOPOLOGICAL_COMPONENT_YFAN[`x:real^3`;`V:real^3->bool`;`E:(real^3->bool)->bool`;][SET_RULE`(!s. P s==> Q s /\ R s)<=>(!s. P s==> Q s) /\(!s. P s==> R s)`]
 THEN EXISTS_TAC`&1`

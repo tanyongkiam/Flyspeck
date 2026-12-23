@@ -41,3 +41,6 @@
 # Where read_lp_certificates unpacks a .tar.gz; create_tmp_dir refuses to
 # reuse it unless it is empty, so a failed read has to be cleaned up by hand
 /formal_lp/glpk/binary/tmp/
+
+# Output of formal_lp/glpk/certificates_to_text.ml
+/formal_lp/glpk/text/

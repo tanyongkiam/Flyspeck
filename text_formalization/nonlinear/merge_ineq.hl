@@ -138,7 +138,8 @@ let example1 =  (get_pack_nonlinear_non_ox3q1h "BIXPCGW 6652007036 a2");;
 
 let [yv;a12;a23;a34;a14;b12;b23;b34;b14;c1;c2;c3;c4] = 
   map (fun t -> mk_var(t,`:real`))
-    (Str.split (Str.regexp " ")
+    (* Upstream: (Str.split (Str.regexp " ") *)
+    (String.split_on_char ' '
        "y a12 a23 a34 a14 b12 b23 b34 b14 c1 c2 c3 c4");;
 
 let y12 = `(a12 + b12)/ &2`;;

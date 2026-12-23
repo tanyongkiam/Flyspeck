@@ -208,19 +208,19 @@ let template = `\ y1d  y2d y3d y4d y5d y6d
      + d > &0)`;;
 
 let mk_ineq1 i d  = (* i=1,2,3,4, d reconstructs the formal statement of the ineq *)
-  let nth = List.nth in
+  (* Upstream: let nth = List.nth in, with nth for each use below. *)
   let halfwt i = (i=1) in
   let mk = mk_small_numeral in
   let y1d = (y1domain d) in
   let yd = `(&2, &2 * hminus)` in 
   let y4d = if halfwt i then  (y4domain d)  else yd in
-  let y j =  nth [y1d;yd;yd;y4d;yd;yd] (j-1) in
+  let y j =  List.nth [y1d;yd;yd;y4d;yd;yd] (j-1) in
   let w = if halfwt i then 2 else 1 in
   let m = w - 1 in 
-  let (a,b,c,e) = nth [d.coef1;d.coef2;d.coef3;d.coef4] (i-1) in
+  let (a,b,c,e) = List.nth [d.coef1;d.coef2;d.coef3;d.coef4] (i-1) in
   let p1 = d.branch1 in
-  let p4 = nth [d.branch2;d.branch3;d.branch4;d.branch5] (i-1) in 
-  let p j = nth [p1;[];[];p4;[];[]] (j-1) in
+  let p4 = List.nth [d.branch2;d.branch3;d.branch4;d.branch5] (i-1) in 
+  let p j = List.nth [p1;[];[];p4;[];[]] (j-1) in
   let x j = mkpath (y j) (p j) in
  do_betas(list_mk_comb (template, 
   [x 1;x 2;x 3;x 4;x 5;x 6;a;b;c;e;mk w; mk m]));;

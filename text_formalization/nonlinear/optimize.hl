@@ -21,7 +21,7 @@ flyspeck_needs "nonlinear/nonlinear_lemma.hl";;
 
 module Optimize = struct
 
-open Lib;;
+(* Upstream: open Lib;; Candle uses its own lib.ml, not general/lib.hl. *)
 open Nonlinear_lemma;;
 open Hales_tactic;;
 

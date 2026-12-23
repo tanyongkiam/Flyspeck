@@ -103,6 +103,8 @@ let parse_term_verbose s =
     (String.escaped (String.sub s 1 (String.length s - 1)))^"\""
   else "Debug.parse_term_verbose \""^(String.escaped s)^"\"";;
 
+(* Upstream: not commented out. Candle expands quotations in its own reader
+   and has no Quotation module.
 unset_jrh_lexer
 
  let set_verbose_parsing() =
@@ -116,6 +118,7 @@ unset_jrh_lexer
       Quotation.add "tot" (Quotation.ExStr (fun x -> Pa_j.quotexpander));;
  
 set_jrh_lexer
+*)
 
 
 end;;

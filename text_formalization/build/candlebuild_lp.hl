@@ -1,0 +1,66 @@
+(* The linear programs, on top of candlebuild.hl. Loaded as candlebuild.hl is,
+   with
+
+     loadt "build/candlebuild_lp.hl";;
+
+   These are the files of build.hl's LP SECTION that candlebuild.hl does not
+   load, in the same order, but after the main statement. glpk_link.ml and
+   lpproc.ml are left out: they only generate certificates. The last file,
+   general/the_kepler_conjecture.hl, is from the end of build.hl's sequence.
+
+   Candle cannot read the certificates in OCaml's binary format. First convert
+   them to text, once, with OCaml:
+
+     cd formal_lp/glpk; ocaml certificates_to_text.ml
+
+   tame/linear_programming_results.hl checks every certificate as it loads, which
+   takes about 45 minutes. The result is
+   The_kepler_conjecture.tame_nonlinear_imp_kepler_conjecture. *)
+
+needs "build/candlebuild.hl";;
+
+needs "../formal_lp/hypermap/arith_link.hl";;
+flyspeck_loaded "../formal_lp/hypermap/arith_link.hl";;
+needs "../formal_graph/archive/archive_all.ml";;
+flyspeck_loaded "../formal_graph/archive/archive_all.ml";;
+needs "../formal_lp/ineqs/delta_ineq.hl";;
+flyspeck_loaded "../formal_lp/ineqs/delta_ineq.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_ineqs_proofs2-compiled.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_ineqs_proofs2-compiled.hl";;
+needs "../formal_lp/hypermap/computations/list_conversions2.hl";;
+flyspeck_loaded "../formal_lp/hypermap/computations/list_conversions2.hl";;
+needs "../formal_lp/hypermap/computations/list_hypermap_computations.hl";;
+flyspeck_loaded "../formal_lp/hypermap/computations/list_hypermap_computations.hl";;
+needs "tame/good_list_archive.hl";;
+flyspeck_loaded "tame/good_list_archive.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_gen_ineqs.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_gen_ineqs.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_approx_ineqs.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_approx_ineqs.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_ineqs.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_ineqs.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_head_ineqs.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_head_ineqs.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_body_ineqs_data.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_body_ineqs_data.hl";;
+needs "../formal_lp/hypermap/ineqs/lp_body_ineqs.hl";;
+flyspeck_loaded "../formal_lp/hypermap/ineqs/lp_body_ineqs.hl";;
+needs "../formal_lp/hypermap/main/lp_certificate.hl";;
+flyspeck_loaded "../formal_lp/hypermap/main/lp_certificate.hl";;
+needs "../formal_lp/hypermap/computations/informal_computations.hl";;
+flyspeck_loaded "../formal_lp/hypermap/computations/informal_computations.hl";;
+needs "../formal_lp/more_arith/lin_f.hl";;
+flyspeck_loaded "../formal_lp/more_arith/lin_f.hl";;
+needs "../formal_lp/more_arith/arith_int.hl";;
+flyspeck_loaded "../formal_lp/more_arith/arith_int.hl";;
+needs "../formal_lp/more_arith/prove_lp.hl";;
+flyspeck_loaded "../formal_lp/more_arith/prove_lp.hl";;
+needs "../formal_lp/hypermap/main/prove_flyspeck_lp.hl";;
+flyspeck_loaded "../formal_lp/hypermap/main/prove_flyspeck_lp.hl";;
+needs "../formal_lp/hypermap/verify_all.hl";;
+flyspeck_loaded "../formal_lp/hypermap/verify_all.hl";;
+
+needs "tame/linear_programming_results.hl";;
+flyspeck_loaded "tame/linear_programming_results.hl";;
+needs "general/the_kepler_conjecture.hl";;
+flyspeck_loaded "general/the_kepler_conjecture.hl";;

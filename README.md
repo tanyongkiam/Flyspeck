@@ -23,6 +23,17 @@ the guide shows how to check it out.
 
 The comments in `load_flyspeck.ml` explain the main theorems.
 
+## Loading on Candle
+
+This version of the project is edited to load on [Candle](https://github.com/CakeML/candle),
+a verified implementation of HOL Light, and is not kept working on OCaml. To load
+it with OCaml, as described above, use the
+[original](https://github.com/hol-light-family/Flyspeck).
+
+[`candlebuild.hl`](text_formalization/build/candlebuild.hl) loads the main
+statement, and [`candlebuild_lp.hl`](text_formalization/build/candlebuild_lp.hl)
+verifies the linear programs. Their first comments explain how to run them.
+
 ## Resources
 
 The formalization project is based on the book [Dense Sphere Packings](downloads/DenseSpherePackings.pdf), which is available from Cambridge University Press.
@@ -62,7 +73,8 @@ The directory structure for the flyspeck project is as follows.
   Building the certificates needs GLPK and a C# program run under mono, but the
   certificates themselves are kept in
   [`formal_lp/glpk/binary`](formal_lp/glpk/binary), so verifying the linear
-  programs needs neither.
+  programs needs neither.  Candle reads them as text, which
+  [`certificates_to_text.ml`](formal_lp/glpk/certificates_to_text.ml) writes.
 
 [`informal_code`](informal_code)
   Code used for the informal computer programs used in the proof of the Kepler conjecture.

@@ -7,15 +7,24 @@ open List_hypermap_computations;;
 open Flyspeck_lp;;
 open Lp_certificate;;
 
-let cert_dir = ref (flyspeck_dir ^ "/../formal_lp/glpk/binary");;
+(* Upstream: let cert_dir = ref (flyspeck_dir ^ "/../formal_lp/glpk/binary");; *)
+let cert_dir = ref (flyspeck_dir ^ "/../formal_lp/glpk/text");;
+
+(* The certificate files, as text (see Lp_certificate); hard_2 holds the
+   certificates of upstream's hard_2.tar.gz. *)
+let certificate_files =
+  map (fun i -> "easy_" ^ string_of_int i ^ ".txt") (1--41) @
+  map (fun i -> "hard_" ^ string_of_int i ^ ".txt") (1--15);;
 
 let get_files_with_prefix dir prefix =
-  let files = Array.to_list (Sys.readdir dir) in
+  (* Upstream: let files = Array.to_list (Sys.readdir dir) in *)
+  let files = certificate_files in
   let n = String.length prefix in
   let files1 = filter (fun f -> String.length f >= n) files in
   let files2 = filter (fun f -> String.sub f 0 n = prefix) files1 in
     map (fun f -> sprintf "%s/%s" dir f) files2;;
 
+(* Upstream:
 let get_certificate_files_with_prefix dir prefix =
   let alt_dir = dir ^ "/lp_certificates" in
   let files1 = get_files_with_prefix dir prefix in
@@ -25,7 +34,10 @@ let get_certificate_files_with_prefix dir prefix =
     else
       [] in
     files1 @ files2;;
+*)
+let get_certificate_files_with_prefix = get_files_with_prefix;;
 
+(* Upstream:
 let mem_stat () =
   let stat = Gc.stat() in
   let word = float_of_int (Sys.word_size / 8) in
@@ -35,6 +47,8 @@ let mem_stat () =
   let str = sprintf "allocated = %f (free = %f; total_size = %f; %f)\n" 
     allocated free total (free /. total) in
     print_string str;;
+*)
+let mem_stat () = ();;
 
 
 let verify_file =
@@ -62,9 +76,10 @@ let verify_file =
 	filter (fun c -> mem (fst (convert_to_list c.hypermap_string)) test_ids) certificates0 in
     let _ = counter := 0 in
     let _ = total := length certificates in
-    let start = Unix.gettimeofday() in
+    (* Upstream: Unix.gettimeofday(); Candle has no clock, so times are 0. *)
+    let start = Sys.time() in
     let result = map (process opt_good_table) certificates in
-    let finish = Unix.gettimeofday() in
+    let finish = Sys.time() in
       result, finish -. start in
     fun test_ids opt_good_table file r_files ->
       let _ = report (sprintf "Verifying %s" file) in
@@ -90,7 +105,8 @@ let verify_easy test_ids opt_good_table =
     if test_ids = [] then
       "easy"
     else
-      "easy_1.dat" in
+      (* Upstream: "easy_1.dat" in *)
+      "easy_1.txt" in
   let files = get_certificate_files_with_prefix !cert_dir prefix in
   let k = ref (length files) in
     map (fun file ->
